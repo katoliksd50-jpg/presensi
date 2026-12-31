@@ -63,8 +63,8 @@ async function guru(data) {
   $('info').textContent = `Kelas ${r.kelas}: datang ${hadir} dari ${r.daftar.length} siswa`;
   tabel($('daftar'), [['Nama', 'Status'], ...r.daftar.map(s => {
     const p = el('select');
-    for (const v of ['', 'Hadir', 'Terlambat', 'Sakit', 'Izin', 'Alpa']) p.add(new Option(v || 'Belum', v));
-    p.options[2].disabled = true; p.value = s.status;
+    for (const v of ['', 'Hadir', 'Sakit', 'Izin', 'Alpa']) p.add(new Option(v || 'Belum', v));
+    p.value = s.status;
     p.onchange = () => p.value && guru({ aksi: 'tandai', nis: s.nis, status: p.value });
     return [s.nama + (s.jam ? ' (' + s.jam + ')' : ''), p];
   })]);
@@ -87,7 +87,7 @@ async function admin(data) {
 function gambar() {
   const k = $('kelas').value, siswa = server.siswa.filter(s => !k || s[2] === k), data = server.data.filter(d => !k || d[4] === k);
   const n = (d, ...st) => d.filter(x => st.includes(x[5])).length;
-  const angka = [['Jumlah siswa', siswa.length], ['Hadir', n(data, 'Hadir')], ['Terlambat', n(data, 'Terlambat')], ['Sakit / Izin', n(data, 'Sakit', 'Izin')], ['Alpa', n(data, 'Alpa')]];
+  const angka = [['Jumlah siswa', siswa.length], ['Hadir', n(data, 'Hadir')], ['Sakit / Izin', n(data, 'Sakit', 'Izin')], ['Alpa', n(data, 'Alpa')]];
   $('kartu').replaceChildren(...angka.map(([j, v]) => { const c = el('div', j, 'c'); c.append(el('b', v)); return c; }));
   const hari = new Set(server.data.map(d => d[0])).size;
   $('grafik').replaceChildren(...[...new Set(siswa.map(s => s[2]))].sort().map(kl => {
@@ -102,7 +102,7 @@ function gambar() {
       return [periode(), s[0], s[1], s[2], d ? d[1] : '', d ? d[5] : 'Belum'];
     })];
   } else {
-    const st = ['Hadir', 'Terlambat', 'Sakit', 'Izin', 'Alpa'];
+    const st = ['Hadir', 'Sakit', 'Izin', 'Alpa'];
     tampilan = [['Periode', 'NIS', 'Nama', 'Kelas', ...st], ...siswa.map(s => [periode(), s[0], s[1], s[2], ...st.map(x => n(data.filter(d => d[2] === s[0]), x))])];
   }
   tabel($('tabel'), tampilan);
@@ -131,7 +131,7 @@ $('btnMasuk').onclick = async () => {
   new Html5Qrcode('kamera').start({ facingMode: 'environment' }, { fps: 10, qrbox: 220 }, teks => {
     if (sibuk || (teks === terakhir && Date.now() - waktu < 5000)) return;
     terakhir = teks; waktu = Date.now(); navigator.vibrate?.(150);
-    guru({ aksi: 'scan', nis: teks });
+    guru({ aksi: 'scan', nis: teks }).then(modal);
   }).catch(() => tulis('Kamera tidak bisa dibuka. Izinkan akses kamera.'));
 };
 document.querySelectorAll('.keluar').forEach(b => b.onclick = () => { localStorage.removeItem('pin'); location.reload(); });
@@ -151,4 +151,15 @@ $('print').onclick = () => print();
 $('sTambah').onclick = () => admin({ aksi: 'tambahSiswa', nis: $('sNis').value, nama: $('sNama').value, kelas: $('sKelas').value });
 $('gSimpan').onclick = () => admin({ aksi: 'simpanGuru', nama: $('gNama').value, kelas: $('gKelas').value, pinGuru: $('gPin').value });
 $('pin').value = localStorage.getItem('pin') || '';
+const kotak = document.body.appendChild(el('dialog'));
+kotak.style.cssText = 'border:0;border-radius:16px;padding:28px;text-align:center;font-size:20px;font-weight:bold;width:85%;max-width:360px';
+let tutup;
+function modal(r) {
+  if (!r) return;
+  kotak.textContent = (r.ok ? '✅ Berhasil! ' : '⚠️ ') + r.pesan;
+  kotak.style.color = r.ok ? '#006d33' : '#b91c1c';
+  if (!kotak.open) kotak.showModal();
+  clearTimeout(tutup);
+  tutup = setTimeout(() => kotak.close(), 2000);
+}
 </script></html>
