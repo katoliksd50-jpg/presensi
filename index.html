@@ -162,4 +162,6 @@ function modal(r) {
   clearTimeout(tutup);
   tutup = setTimeout(() => kotak.close(), 2000);
 }
+  const sesi = JSON.parse(sessionStorage.getItem('sesi') || 'null');
+if (sesi) { setPeran(sesi.peran); $('pin').value = sesi.pin; $('btnMasuk').click(); }
 </script></html>
